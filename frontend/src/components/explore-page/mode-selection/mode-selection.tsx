@@ -5,6 +5,7 @@
  */
 import React from 'react'
 import { ModeLink } from './mode-link'
+import { FavoritesLink } from './favorites-link'
 import { useIsLoggedIn } from '../../../hooks/common/use-is-logged-in'
 import { Mode } from './mode'
 
@@ -21,6 +22,7 @@ export const ModeSelection: React.FC = () => {
       {userLoggedIn && <ModeLink mode={Mode.SHARED_WITH_ME} />}
       <ModeLink mode={Mode.PUBLIC} />
       <ModeLink mode={Mode.VISITED} />
+      <FavoritesLink />
     </h2>
   )
 }

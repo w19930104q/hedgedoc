@@ -11,6 +11,7 @@ import {
   FieldNameNoteUserPermission,
   FieldNameRevision,
   FieldNameUser,
+  FieldNameUserFavoriteNote,
   FieldNameUserPinnedNote,
   FieldNameVisitedNote,
   SpecialGroup,
@@ -20,6 +21,7 @@ import {
   TableNoteUserPermission,
   TableRevision,
   TableUser,
+  TableUserFavoriteNote,
   TableUserPinnedNote,
   TableVisitedNote,
 } from '@hedgedoc/database';
@@ -29,10 +31,18 @@ import { DateTime } from 'luxon';
 import { InjectConnection } from 'nest-knexjs';
 
 import { NoteExploreEntryDto } from '../dtos/note-explore-entry.dto';
+import { NoteFavoriteEntryDto } from '../dtos/note-favorite-entry.dto';
+import { GenericDBError, PermissionError } from '../errors/errors';
 import { GroupsService } from '../groups/groups.service';
 import { ConsoleLoggerService } from '../logger/console-logger.service';
 import { PermissionService } from '../permissions/permission.service';
 import { RevisionsService } from '../revisions/revisions.service';
+import {
+  dateTimeToDB,
+  dateTimeToISOString,
+  dbToDateTime,
+  getCurrentDateTime,
+} from '../utils/datetime';
 
 export const ENTRIES_PER_PAGE_LIMIT = 20;
 
@@ -48,6 +58,10 @@ export interface QueryResult {
 
 interface QueryResultWithNoteId extends QueryResult {
   noteId: number;
+}
+
+interface QueryResultWithFavoriteAt extends QueryResultWithNoteId {
+  favoritedAt: string;
 }
 
 interface QueryResultWithTagList extends QueryResult {
@@ -203,6 +217,56 @@ export class ExploreService {
   }
 
   /**
+   * Return a list of {@link NoteFavoriteEntryDto} that the user has favorited.
+   * The list is ordered by the time at which the notes were favorited, newest first.
+   *
+   * @param userId The user that has the notes in their favorite list
+   * @return A list of favorite note entries
+   */
+  async getMyFavoriteNoteExploreEntries(userId: number): Promise<NoteFavoriteEntryDto[]> {
+    return await this.knex.transaction(async (transaction) => {
+      const queryBase = transaction(TableUserFavoriteNote).join(
+        TableNote,
+        `${TableUserFavoriteNote}.${FieldNameUserFavoriteNote.noteId}`,
+        `${TableNote}.${FieldNameNote.id}`,
+      );
+      let query = this.applyCommonQuery(queryBase, transaction);
+      query = query.select({
+        noteId: `${TableNote}.${FieldNameNote.id}`,
+        favoritedAt: `${TableUserFavoriteNote}.${FieldNameUserFavoriteNote.favoritedAt}`,
+      });
+      query = query.andWhere(
+        `${TableUserFavoriteNote}.${FieldNameUserFavoriteNote.userId}`,
+        userId,
+      );
+      query = query.orderBy(
+        `${TableUserFavoriteNote}.${FieldNameUserFavoriteNote.favoritedAt}`,
+        'desc',
+      );
+      query = query.orderBy(`${TableNote}.${FieldNameNote.id}`, 'desc');
+      const results = (await query) as QueryResultWithFavoriteAt[];
+      const accessibleResults = await this.checkPermissionsAndCleanUpFavoriteNotes(
+        userId,
+        results,
+        transaction,
+      );
+      const entries = await this.transformQueryResultIntoDtos(accessibleResults, transaction);
+      return accessibleResults.map((result, index) =>
+        NoteFavoriteEntryDto.create({
+          primaryAlias: entries[index].primaryAlias,
+          title: entries[index].title,
+          type: entries[index].type,
+          tags: entries[index].tags,
+          owner: entries[index].owner,
+          lastChangedAt: entries[index].lastChangedAt,
+          lastVisitedAt: entries[index].lastVisitedAt,
+          favoritedAt: dateTimeToISOString(dbToDateTime(result.favoritedAt)),
+        }),
+      );
+    });
+  }
+
+  /**
    * Return a list of {@link NoteExploreEntryDto} that the user recently visited.
    *
    * @param userId The user that has visited the notes
@@ -299,6 +363,30 @@ export class ExploreService {
       }
     }
     return resultWithNoteIds.filter((result) => !rejectedNoteIds.includes(result.noteId));
+  }
+
+  private async checkPermissionsAndCleanUpFavoriteNotes(
+    userId: number,
+    resultWithNoteIds: QueryResultWithFavoriteAt[],
+    transaction: Knex.Transaction,
+  ): Promise<QueryResultWithFavoriteAt[]> {
+    const permissionLevelPromises = resultWithNoteIds.map((result) =>
+      this.permissionsService.determinePermission(userId, result.noteId, transaction),
+    );
+    const permissionLevels = await Promise.all(permissionLevelPromises);
+    const rejectedNoteIds = new Set<number>();
+    for (let i = 0; i < resultWithNoteIds.length; i++) {
+      if (permissionLevels[i] === PermissionLevel.DENY) {
+        rejectedNoteIds.add(resultWithNoteIds[i].noteId);
+        await transaction(TableUserFavoriteNote)
+          .where({
+            [FieldNameUserFavoriteNote.userId]: userId,
+            [FieldNameUserFavoriteNote.noteId]: resultWithNoteIds[i].noteId,
+          })
+          .delete();
+      }
+    }
+    return resultWithNoteIds.filter((result) => !rejectedNoteIds.has(result.noteId));
   }
 
   private async transformQueryResultIntoDtos(
@@ -479,6 +567,88 @@ export class ExploreService {
           .delete();
         return null;
       }
+    });
+  }
+
+  /**
+   * Adds or removes a note from the personal favorite list for a user. Favorite operations
+   * are intentionally handled by {@link FavoritesService} through a per-user/note queue so
+   * concurrent operations on the same note are applied in invocation order.
+   *
+   * @param userId The ID of the user for which the note should be favorited or unfavorited.
+   * @param noteId The ID of the note to favorite or unfavorite.
+   * @param isFavorite true to add the note to the favorite list, false to remove it.
+   * @return The favorite note entry if the note is favorited, or null if it is unfavorited.
+   */
+  async setNoteFavoriteStatus(
+    userId: number,
+    noteId: number,
+    isFavorite: boolean,
+  ): Promise<NoteFavoriteEntryDto | null> {
+    return await this.knex.transaction(async (transaction) => {
+      if (isFavorite) {
+        const permissionLevel = await this.permissionsService.determinePermission(
+          userId,
+          noteId,
+          transaction,
+        );
+        if (permissionLevel === PermissionLevel.DENY) {
+          throw new PermissionError(
+            `User '${userId}' does not have access to note '${noteId}'`,
+            ExploreService.name,
+            'setNoteFavoriteStatus',
+          );
+        }
+
+        const favoritedAt = getCurrentDateTime();
+        await transaction(TableUserFavoriteNote)
+          .insert({
+            [FieldNameUserFavoriteNote.userId]: userId,
+            [FieldNameUserFavoriteNote.noteId]: noteId,
+            [FieldNameUserFavoriteNote.favoritedAt]: dateTimeToDB(favoritedAt),
+          })
+          .onConflict([FieldNameUserFavoriteNote.userId, FieldNameUserFavoriteNote.noteId])
+          .ignore();
+
+        const favoriteRow = await transaction(TableUserFavoriteNote)
+          .where({
+            [FieldNameUserFavoriteNote.userId]: userId,
+            [FieldNameUserFavoriteNote.noteId]: noteId,
+          })
+          .first<{ [FieldNameUserFavoriteNote.favoritedAt]: string }>();
+        if (favoriteRow === undefined) {
+          throw new GenericDBError(
+            `Could not load favorite entry for user '${userId}' and note '${noteId}'`,
+            ExploreService.name,
+            'setNoteFavoriteStatus',
+          );
+        }
+
+        const queryBase = transaction(TableNote).where(`${TableNote}.${FieldNameNote.id}`, noteId);
+        const query = this.applyCommonQuery(queryBase, transaction);
+        const results = (await query) as QueryResult[];
+        const entries = await this.transformQueryResultIntoDtos(results, transaction);
+        return NoteFavoriteEntryDto.create({
+          primaryAlias: entries[0].primaryAlias,
+          title: entries[0].title,
+          type: entries[0].type,
+          tags: entries[0].tags,
+          owner: entries[0].owner,
+          lastChangedAt: entries[0].lastChangedAt,
+          lastVisitedAt: entries[0].lastVisitedAt,
+          favoritedAt: dateTimeToISOString(
+            dbToDateTime(favoriteRow[FieldNameUserFavoriteNote.favoritedAt]),
+          ),
+        });
+      }
+
+      await transaction(TableUserFavoriteNote)
+        .where({
+          [FieldNameUserFavoriteNote.userId]: userId,
+          [FieldNameUserFavoriteNote.noteId]: noteId,
+        })
+        .delete();
+      return null;
     });
   }
 }

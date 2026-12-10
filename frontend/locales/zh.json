@@ -1,0 +1,20 @@
+{
+  "favorites": {
+    "title": "我的收藏",
+    "add": "加入收藏",
+    "remove": "取消收藏",
+    "isFavorite": "已收藏",
+    "isNotFavorite": "加入收藏",
+    "empty": {
+      "line1": "你还没有收藏任何文档。",
+      "line2": "点击任意文档上的星标，就能在这里快速找到它。",
+      "browse": "浏览文档"
+    },
+    "timestamps": {
+      "favorited": "收藏于 {{timeAgo}}"
+    },
+    "addError": "无法将文档 {{name}} 加入收藏。",
+    "removeError": "无法取消收藏文档 {{name}}。",
+    "loadingError": "无法加载收藏列表。"
+  }
+}

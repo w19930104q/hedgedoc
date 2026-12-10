@@ -78,6 +78,24 @@
     "noMoreNotesFound": "No more notes matching your search criteria were found.",
     "errorLoadingEntries": "There was an error loading the explore page entries."
   },
+  "favorites": {
+    "title": "Favorite notes",
+    "add": "Add to favorites",
+    "remove": "Remove from favorites",
+    "isFavorite": "Favorited",
+    "isNotFavorite": "Add to favorites",
+    "empty": {
+      "line1": "You don't have any favorite notes yet.",
+      "line2": "Click the star button on any note and you'll find it here.",
+      "browse": "Browse notes"
+    },
+    "timestamps": {
+      "favorited": "Favorited {{timeAgo}}"
+    },
+    "addError": "Could not add note {{name}} to favorites.",
+    "removeError": "Could not remove note {{name}} from favorites.",
+    "loadingError": "Could not load favorite notes."
+  },
   "renderer": {
     "highlightCode": {
       "copyCode": "Copy code to clipboard"

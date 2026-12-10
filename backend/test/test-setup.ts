@@ -61,6 +61,7 @@ import { SecurityConfig } from '../src/config/security.config';
 import { ApiTokenWithSecretDto } from '../src/dtos/api-token-with-secret.dto';
 import { eventModuleConfig } from '../src/events';
 import { ExploreService } from '../src/explore/explore.service';
+import { FavoritesService } from '../src/favorites/favorites.service';
 import { FrontendConfigModule } from '../src/frontend-config/frontend-config.module';
 import { GroupsModule } from '../src/groups/groups.module';
 import { GroupsService } from '../src/groups/groups.service';
@@ -129,6 +130,7 @@ export class TestSetup {
   sessionService: SessionService;
   revisionsService: RevisionsService;
   exploreService: ExploreService;
+  favoritesService: FavoritesService;
 
   userIds: number[] = [];
   guestUserId: number;
@@ -366,6 +368,8 @@ export class TestSetupBuilder {
     this.testSetup.ldapService = this.testSetup.moduleRef.get<LdapService>(LdapService);
     this.testSetup.oidcService = this.testSetup.moduleRef.get<OidcService>(OidcService);
     this.testSetup.exploreService = this.testSetup.moduleRef.get<ExploreService>(ExploreService);
+    this.testSetup.favoritesService =
+      this.testSetup.moduleRef.get<FavoritesService>(FavoritesService);
 
     this.testSetup.app = this.testSetup.moduleRef.createNestApplication(
       new FastifyAdapter({ ignoreTrailingSlash: true }) as HttpServer,

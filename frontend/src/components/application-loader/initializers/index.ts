@@ -9,6 +9,7 @@ import { isDevMode, isTestMode } from '../../../utils/test-modes'
 import { loadDarkMode } from './load-dark-mode'
 import { setUpI18n } from './setupI18n'
 import { loadFromLocalStorage } from '../../../redux/editor-config/methods'
+import { loadFavoriteNotes } from '../../../redux/favorites/methods'
 import { fetchAndSetUser } from '../../login-page/utils/fetch-and-set-user'
 import { loginOrRegisterGuest } from './login-or-register-guest'
 import { refreshCsrfToken } from '../../../redux/csrf-token/methods'
@@ -19,7 +20,10 @@ const logger = new Logger('Application Loader')
  * Create a custom delay in the loading of the application.
  */
 const customDelay: () => Promise<void> = async () => {
-  if ((isDevMode || isTestMode) && (window.location.search.startsWith('?customDelay=') || isCustomDelayActive())) {
+  if (
+    (isDevMode || isTestMode) &&
+    (window.location.search.startsWith('?customDelay=') || isCustomDelayActive())
+  ) {
     return new Promise((resolve) => setTimeout(resolve, 500000000))
   } else {
     return Promise.resolve()
@@ -51,6 +55,14 @@ const fetchUserInformation = async (): Promise<void> => {
   }
 }
 
+const loadFavorites = async (): Promise<void> => {
+  try {
+    await loadFavoriteNotes()
+  } catch (error) {
+    logger.error("Couldn't load favorite notes.", error)
+  }
+}
+
 /**
  * Create a list of tasks, that need to be fulfilled on startup.
  */
@@ -75,6 +87,10 @@ export const createSetUpTaskList = (): InitTask[] => {
     {
       name: 'Register or login guest user',
       task: loginOrRegisterGuest
+    },
+    {
+      name: 'Load favorite notes',
+      task: loadFavorites
     },
     {
       name: 'Load preferences',

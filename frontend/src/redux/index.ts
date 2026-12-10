@@ -13,6 +13,7 @@ import { realtimeStatusReducer } from './realtime/slice'
 import { noteDetailsReducer } from './note-details/slice'
 import { printModeReducer } from './print-mode/slice'
 import { pinnedNotesReducer } from './pinned-notes/slice'
+import { favoritesReducer } from './favorites/slice'
 import { csrfTokenReducer } from './csrf-token/slice'
 
 export const store = configureStore({
@@ -25,6 +26,7 @@ export const store = configureStore({
     noteDetails: noteDetailsReducer,
     printMode: printModeReducer,
     pinnedNotes: pinnedNotesReducer,
+    favorites: favoritesReducer,
     csrfToken: csrfTokenReducer
   },
   devTools: isDevMode

@@ -21,11 +21,15 @@ import type { NoteExploreEntryInterface } from '@hedgedoc/commons'
 import { useTranslatedText } from '../../../../hooks/common/use-translated-text'
 import { Trans, useTranslation } from 'react-i18next'
 import { PinNoteMenuEntry } from './pin-note-menu-entry'
+import { FavoriteNoteMenuEntry } from './favorite-note-menu-entry'
 import styles from './note-entry.module.css'
 
 interface NoteListEntryProps extends NoteExploreEntryInterface {
   isPinned: boolean
+  isFavorite: boolean
   showLastVisitedTime?: boolean
+  showFavoriteTime?: boolean
+  favoritedAt?: string | null
   updateExplorePage: () => void
 }
 
@@ -40,7 +44,10 @@ interface NoteListEntryProps extends NoteExploreEntryInterface {
  * @param lastVisitedAt ISO string of the last time the note was visited, can be null if not visited yet.
  * @param owner The username of the owner of the note, can be null if the note is owned by a guest.
  * @param isPinned Whether the note is pinned to the current user's explore page or not.
+ * @param isFavorite Whether the note is in the current user's favorite list.
  * @param showLastVisitedTime Whether to show the last visited time instead of the last changed time. Defaults to false.
+ * @param showFavoriteTime Whether to show the favorite time instead of the note update time. Defaults to false.
+ * @param favoritedAt ISO string of when the current user favorited the note.
  * @param updateExplorePage Function to update the explore page this entry is used in.
  */
 export const NoteListEntry: React.FC<NoteListEntryProps> = ({
@@ -52,7 +59,10 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
   lastVisitedAt,
   owner,
   isPinned,
+  isFavorite,
   showLastVisitedTime,
+  showFavoriteTime,
+  favoritedAt,
   updateExplorePage
 }) => {
   useTranslation()
@@ -69,6 +79,12 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
   )
 
   const relativeTime = useMemo(() => {
+    if (showFavoriteTime && favoritedAt) {
+      return {
+        key: 'favorites.timestamps.favorited',
+        value: formatChangedAt(favoritedAt)
+      }
+    }
     if (showLastVisitedTime && lastVisitedAt) {
       return {
         key: 'explore.timestamps.lastVisited',
@@ -79,7 +95,7 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
       key: 'explore.timestamps.lastUpdated',
       value: formatChangedAt(lastChangedAt)
     }
-  }, [showLastVisitedTime, lastVisitedAt, lastChangedAt])
+  }, [showFavoriteTime, favoritedAt, showLastVisitedTime, lastVisitedAt, lastChangedAt])
 
   return (
     <div className={'border-top border-bottom py-3 d-flex align-items-center'}>
@@ -113,6 +129,7 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
             onConfirm={onClickDeleteNote}
           />
           <PinNoteMenuEntry noteAlias={primaryAlias} isPinned={isPinned} />
+          <FavoriteNoteMenuEntry noteAlias={primaryAlias} isFavorite={isFavorite} />
         </Dropdown.Menu>
       </Dropdown>
     </div>

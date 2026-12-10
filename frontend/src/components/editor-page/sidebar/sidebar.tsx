@@ -5,6 +5,7 @@
  */
 import { AliasesSidebarEntry } from './specific-sidebar-entries/aliases-sidebar-entry/aliases-sidebar-entry'
 import { DeleteNoteSidebarEntry } from './specific-sidebar-entries/delete-note-sidebar-entry/delete-note-sidebar-entry'
+import { FavoriteNoteSidebarEntry } from './specific-sidebar-entries/favorite-note-sidebar-entry/favorite-note-sidebar-entry'
 import { ExportSidebarMenu } from './specific-sidebar-entries/export-sidebar-menu/export-sidebar-menu'
 import { ImportMenuSidebarMenu } from './specific-sidebar-entries/import-sidebar-menu/import-menu-sidebar-menu'
 import { MediaBrowserSidebarMenu } from './specific-sidebar-entries/media-browser-sidebar-menu/media-browser-sidebar-menu'
@@ -25,7 +26,9 @@ import { useIsOwner } from '../../../hooks/common/use-is-owner'
  */
 export const Sidebar: React.FC = () => {
   const sideBarRef = useRef<HTMLDivElement>(null)
-  const [selectedMenu, setSelectedMenu] = useState<DocumentSidebarMenuSelection>(DocumentSidebarMenuSelection.NONE)
+  const [selectedMenu, setSelectedMenu] = useState<DocumentSidebarMenuSelection>(
+    DocumentSidebarMenuSelection.NONE
+  )
   const isOwner = useIsOwner()
 
   useClickAway(sideBarRef, () => {
@@ -34,7 +37,8 @@ export const Sidebar: React.FC = () => {
 
   const toggleValue = useCallback(
     (toggleValue: DocumentSidebarMenuSelection): void => {
-      const newValue = selectedMenu === toggleValue ? DocumentSidebarMenuSelection.NONE : toggleValue
+      const newValue =
+        selectedMenu === toggleValue ? DocumentSidebarMenuSelection.NONE : toggleValue
       setSelectedMenu(newValue)
     },
     [selectedMenu]
@@ -44,7 +48,9 @@ export const Sidebar: React.FC = () => {
 
   return (
     <div className={styles['slide-sidebar']} id={'editor-sidebar'}>
-      <div ref={sideBarRef} className={`${styles['sidebar-inner']} ${selectionIsNotNone ? styles['show'] : ''}`}>
+      <div
+        ref={sideBarRef}
+        className={`${styles['sidebar-inner']} ${selectionIsNotNone ? styles['show'] : ''}`}>
         <UsersOnlineSidebarMenu
           menuId={DocumentSidebarMenuSelection.USERS_ONLINE}
           selectedMenuId={selectedMenu}
@@ -76,6 +82,7 @@ export const Sidebar: React.FC = () => {
         <ShareNoteSidebarEntry hide={selectionIsNotNone} />
         {isOwner && <DeleteNoteSidebarEntry hide={selectionIsNotNone} />}
         <PinNoteSidebarEntry hide={selectionIsNotNone} />
+        <FavoriteNoteSidebarEntry hide={selectionIsNotNone} />
       </div>
     </div>
   )

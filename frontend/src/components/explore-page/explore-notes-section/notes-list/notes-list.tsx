@@ -39,6 +39,7 @@ export const NotesList: React.FC<NotesListProps> = ({ mode, sort, searchFilter, 
   const lastPage = useRef<number>(0)
   const lastFilters = useRef({})
   const pinnedNotes = useApplicationState((state) => state.pinnedNotes)
+  const favoriteNotes = useApplicationState((state) => state.favorites)
 
   const fetchNextPage = useCallback(
     (replaceOldEntries: boolean = false) => {
@@ -61,11 +62,15 @@ export const NotesList: React.FC<NotesListProps> = ({ mode, sort, searchFilter, 
         })
         .catch((error: unknown) => {
           if (error instanceof RateLimitError) {
-            dispatchUiNotification('errors.rateLimitExceeded.title', 'errors.rateLimitExceeded.description', {
-              contentI18nOptions: {
-                resetIn: error.getResetIn()
+            dispatchUiNotification(
+              'errors.rateLimitExceeded.title',
+              'errors.rateLimitExceeded.description',
+              {
+                contentI18nOptions: {
+                  resetIn: error.getResetIn()
+                }
               }
-            })
+            )
             return
           }
           showErrorNotificationBuilder('explore.errorLoadingEntries')(error as Error)
@@ -83,17 +88,19 @@ export const NotesList: React.FC<NotesListProps> = ({ mode, sort, searchFilter, 
   const noteEntries = useMemo(() => {
     return entries.map((note) => {
       const isPinned = pinnedNotes[note.primaryAlias] !== undefined
+      const isFavorite = favoriteNotes[note.primaryAlias] !== undefined
       return (
         <NoteListEntry
           {...note}
           key={note.primaryAlias}
           isPinned={isPinned}
+          isFavorite={isFavorite}
           showLastVisitedTime={mode === Mode.VISITED}
           updateExplorePage={updateExplorePage}
         />
       )
     })
-  }, [entries, mode, pinnedNotes, updateExplorePage])
+  }, [entries, mode, pinnedNotes, favoriteNotes, updateExplorePage])
 
   // Update entries when filters change
   useEffect(() => {

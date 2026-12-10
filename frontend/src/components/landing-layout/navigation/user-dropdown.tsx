@@ -11,7 +11,11 @@ import { SignOutDropdownButton } from './sign-out-dropdown-button'
 import Link from 'next/link'
 import React from 'react'
 import { Dropdown } from 'react-bootstrap'
-import { Gear as IconGear, InfoCircle as IconInfoCircle } from 'react-bootstrap-icons'
+import {
+  Gear as IconGear,
+  InfoCircle as IconInfoCircle,
+  StarFill as IconStarFill
+} from 'react-bootstrap-icons'
 import { Trans, useTranslation } from 'react-i18next'
 import { UserAvatar } from '../../common/user-avatar/user-avatar'
 
@@ -42,6 +46,12 @@ export const UserDropdown: React.FC = () => {
           <Dropdown.Item dir='auto' {...cypressId('user-dropdown-about-button')}>
             <UiIcon icon={IconInfoCircle} className='mx-2' />
             <Trans i18nKey='about.title' />
+          </Dropdown.Item>
+        </Link>
+        <Link href={'/favorites'} passHref={true} legacyBehavior={true}>
+          <Dropdown.Item dir='auto' {...cypressId('user-dropdown-favorites-button')}>
+            <UiIcon icon={IconStarFill} className='mx-2' />
+            <Trans i18nKey='favorites.title' />
           </Dropdown.Item>
         </Link>
         <Dropdown.Divider />

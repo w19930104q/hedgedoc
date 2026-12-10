@@ -9,6 +9,7 @@ import { AliasModule } from '../../alias/alias.module';
 import { ApiTokenModule } from '../../api-token/api-token.module';
 import { AuthModule } from '../../auth/auth.module';
 import { ExploreModule } from '../../explore/explore.module';
+import { FavoritesModule } from '../../favorites/favorites.module';
 import { FrontendConfigModule } from '../../frontend-config/frontend-config.module';
 import { GroupsModule } from '../../groups/groups.module';
 import { MediaModule } from '../../media/media.module';
@@ -26,6 +27,7 @@ import { OidcController } from './auth/oidc/oidc.controller';
 import { ConfigController } from './config/config.controller';
 import { CsrfController } from './csrf/csrf.controller';
 import { ExploreController } from './explore/explore.controller';
+import { FavoritesController } from './favorites/favorites.controller';
 import { GroupsController } from './groups/groups.controller';
 import { MeController } from './me/me.controller';
 import { MediaController } from './media/media.controller';
@@ -40,6 +42,7 @@ import { UsersController } from './users/users.controller';
     PermissionsModule,
     AliasModule,
     ExploreModule,
+    FavoritesModule,
     MediaModule,
     RevisionsModule,
     AuthModule,
@@ -51,6 +54,7 @@ import { UsersController } from './users/users.controller';
     ConfigController,
     CsrfController,
     ExploreController,
+    FavoritesController,
     GuestController,
     MediaController,
     MeController,
