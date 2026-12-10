@@ -12,6 +12,7 @@ import {
   FieldNameRevisionTag,
   FieldNameUserPinnedNote,
   NoteType,
+  NoteSpaceType,
   TableGroup,
   TableUserPinnedNote,
 } from '@hedgedoc/database';
@@ -33,6 +34,7 @@ import { NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { LoggerModule } from '../logger/logger.module';
 import { NoteService } from '../notes/note.service';
+import { TeamsService } from '../teams/teams.service';
 import { PermissionService } from '../permissions/permission.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import { RevisionsService } from '../revisions/revisions.service';
@@ -48,7 +50,6 @@ describe('ExploreService', () => {
   let now: DateTime;
   let selectedRows: QueryResult[];
   let selectedTags: unknown;
-  let selectedOwner: unknown;
 
   const mockUserId = 42;
   const mockUsername = 'TestUser';
@@ -77,6 +78,7 @@ describe('ExploreService', () => {
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
         UsersService,
+        TeamsService,
         ExploreService,
       ],
       imports: [
@@ -109,11 +111,6 @@ describe('ExploreService', () => {
       {
         [FieldNameRevisionTag.tag]: mockTag,
         [FieldNameRevisionTag.revisionUuid]: mockRevisionUuid,
-      },
-    ];
-    selectedOwner = [
-      {
-        [FieldNameNote.ownerId]: mockUserId,
       },
     ];
   });
@@ -417,8 +414,14 @@ describe('ExploreService', () => {
           mockQuery(
             'select',
             tracker,
-            /select "owner_id" from "note" where "id" = \$1 limit \$2/,
-            selectedOwner,
+            /select "owner_id", "space_type", "team_id" from "note" where "id" = \$1 limit \$2/,
+            [
+              {
+                [FieldNameNote.ownerId]: mockUserId,
+                [FieldNameNote.spaceType]: NoteSpaceType.PERSONAL,
+                [FieldNameNote.teamId]: null,
+              },
+            ],
           );
           mockQuery(
             'select',

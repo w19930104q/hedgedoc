@@ -18,6 +18,7 @@ import {
   Revision,
   RevisionTag,
   Session,
+  Team,
   TableAlias,
   TableApiToken,
   TableAuthorshipInfo,
@@ -32,10 +33,12 @@ import {
   TableRevision,
   TableRevisionTag,
   TableSession,
+  TableTeam,
   TableUser,
   TableUserPinnedNote,
   TypeInsertGroup,
   TypeInsertNote,
+  TypeInsertTeam,
   TypeInsertUser,
   TypeUpdateAlias,
   TypeUpdateGroup,
@@ -77,6 +80,7 @@ declare module 'knex/types/tables.js' {
       TypeUpdateNoteUserPermission
     >;
     [TableSession]: Session;
+    [TableTeam]: KnexOriginal.CompositeTableType<Team, TypeInsertTeam>;
     [TableRevision]: KnexOriginal.CompositeTableType<Revision>;
     [TableRevisionTag]: RevisionTag;
     [TableUser]: KnexOriginal.CompositeTableType<User, TypeInsertUser, TypeUpdateUser>;

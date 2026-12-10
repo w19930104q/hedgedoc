@@ -3,7 +3,12 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { PermissionLevel, PermissionLevelNames } from '@hedgedoc/commons';
+import {
+  MoveNoteSpaceInterface,
+  MoveNoteSpaceSchema,
+  PermissionLevel,
+  PermissionLevelNames,
+} from '@hedgedoc/commons';
 import { SpecialGroup } from '@hedgedoc/database';
 import {
   BadRequestException,
@@ -19,6 +24,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { ZodValidationPipe } from 'nestjs-zod';
 
 import { SessionGuard } from '../../../auth/session.guard';
 import noteConfiguration, { NoteConfig } from '../../../config/note.config';
@@ -116,6 +122,19 @@ export class NotesController {
     return await this.noteService.toNoteDto(createdNoteId);
   }
 
+  @Put(':noteAlias/space')
+  @OpenApi(200, 400, 403, 404)
+  @UseInterceptors(GetNoteIdInterceptor)
+  @RequirePermission(PermissionLevel.FULL)
+  async moveNoteSpace(
+    @RequestUserId() userId: number,
+    @RequestNoteId() noteId: number,
+    @Body(new ZodValidationPipe(MoveNoteSpaceSchema))
+    moveNoteSpaceDto: MoveNoteSpaceInterface,
+  ): Promise<NoteMetadataDto> {
+    return await this.noteService.moveNoteSpace(userId, noteId, moveNoteSpaceDto);
+  }
+
   @Delete(':noteAlias')
   @OpenApi(204, 404, 500)
   @RequirePermission(PermissionLevel.FULL)
@@ -125,8 +144,8 @@ export class NotesController {
     @RequestNoteId() noteId: number,
     @Body() noteMediaDeletionDto: NoteMediaDeletionDto,
   ): Promise<void> {
-    const isOwner = await this.permissionService.isOwner(userId, noteId);
-    if (!isOwner) {
+    const mayDeleteNote = await this.permissionService.canDeleteNote(userId, noteId);
+    if (!mayDeleteNote) {
       throw new PermissionError('You do not have the permission to delete this note.');
     }
     const mediaUploads = await this.mediaService.getMediaUploadUuidsByNoteId(noteId);

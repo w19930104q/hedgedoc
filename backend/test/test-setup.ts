@@ -78,6 +78,7 @@ import { RevisionsModule } from '../src/revisions/revisions.module';
 import { RevisionsService } from '../src/revisions/revisions.service';
 import { SessionModule } from '../src/sessions/session.module';
 import { SessionService } from '../src/sessions/session.service';
+import { TeamsService } from '../src/teams/teams.service';
 import { UsersModule } from '../src/users/users.module';
 import { UsersService } from '../src/users/users.service';
 import { getCurrentDateTime } from '../src/utils/datetime';
@@ -129,6 +130,7 @@ export class TestSetup {
   sessionService: SessionService;
   revisionsService: RevisionsService;
   exploreService: ExploreService;
+  teamsService: TeamsService;
 
   userIds: number[] = [];
   guestUserId: number;
@@ -366,6 +368,7 @@ export class TestSetupBuilder {
     this.testSetup.ldapService = this.testSetup.moduleRef.get<LdapService>(LdapService);
     this.testSetup.oidcService = this.testSetup.moduleRef.get<OidcService>(OidcService);
     this.testSetup.exploreService = this.testSetup.moduleRef.get<ExploreService>(ExploreService);
+    this.testSetup.teamsService = this.testSetup.moduleRef.get<TeamsService>(TeamsService);
 
     this.testSetup.app = this.testSetup.moduleRef.createNestApplication(
       new FastifyAdapter({ ignoreTrailingSlash: true }) as HttpServer,

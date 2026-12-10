@@ -8,10 +8,11 @@ import { Module } from '@nestjs/common';
 import { GroupsModule } from '../groups/groups.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { RevisionsModule } from '../revisions/revisions.module';
+import { TeamsModule } from '../teams/teams.module';
 import { ExploreService } from './explore.service';
 
 @Module({
-  imports: [GroupsModule, RevisionsModule, PermissionsModule],
+  imports: [GroupsModule, RevisionsModule, PermissionsModule, TeamsModule],
   providers: [ExploreService],
   exports: [ExploreService],
 })

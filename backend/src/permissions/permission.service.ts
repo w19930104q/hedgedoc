@@ -13,7 +13,9 @@ import {
   FieldNameNoteUserPermission,
   FieldNameUser,
   FieldNameVisitedNote,
+  NoteSpaceType,
   Note,
+  TeamRole,
   TableGroup,
   TableMediaUpload,
   TableMediaUploadNote,
@@ -35,8 +37,15 @@ import { GenericDBError, NotInDBError, PermissionError } from '../errors/errors'
 import { NoteEvent, NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { ConsoleLoggerService } from '../logger/console-logger.service';
+import { TeamsService } from '../teams/teams.service';
 import { UsersService } from '../users/users.service';
 import { convertEditabilityToPermissionLevel } from './utils/convert-editability-to-permission-level';
+
+interface NoteAccessContext {
+  ownerId: number;
+  spaceType: NoteSpaceType;
+  teamId: number | null;
+}
 
 @Injectable()
 export class PermissionService {
@@ -54,6 +63,9 @@ export class PermissionService {
 
     @Inject()
     private groupsService: GroupsService,
+
+    @Inject()
+    private teamsService: TeamsService,
 
     private eventEmitter: EventEmitter2<NoteEventMap>,
   ) {}
@@ -139,6 +151,18 @@ export class PermissionService {
   }
 
   /**
+   * Checks whether the user may delete a note. Personal notes can be deleted by their owner;
+   * team notes can be deleted by team administrators.
+   */
+  public async canDeleteNote(userId: number, noteId: number): Promise<boolean> {
+    const context = await this.getNoteAccessContext(noteId, this.knex);
+    if (context.spaceType === NoteSpaceType.TEAM && context.teamId !== null) {
+      return (await this.teamsService.getMembershipRole(userId, context.teamId)) === TeamRole.ADMIN;
+    }
+    return context.ownerId === userId;
+  }
+
+  /**
    * Checks if the given user may create a note
    *
    * @param userId The id of the user
@@ -184,8 +208,19 @@ export class PermissionService {
     noteId: number,
     transaction: Knex.Transaction,
   ): Promise<PermissionLevel> {
-    if (await this.isOwner(userId, noteId, transaction)) {
-      // If the user is the owner of the note, they have full permissions
+    const noteContext = await this.getNoteAccessContext(noteId, transaction);
+
+    if (noteContext.spaceType === NoteSpaceType.TEAM && noteContext.teamId !== null) {
+      const teamRole = await this.teamsService.getMembershipRole(
+        userId,
+        noteContext.teamId,
+        transaction,
+      );
+      return this.mapTeamRoleToPermission(teamRole);
+    }
+
+    if (noteContext.ownerId === userId) {
+      // The owner of a personal note has full permissions.
       return PermissionLevel.FULL;
     }
 
@@ -246,6 +281,44 @@ export class PermissionService {
 
     // 4. Use the highest permission available
     return groupPermission > userPermission ? groupPermission : userPermission;
+  }
+
+  private async getNoteAccessContext(
+    noteId: number,
+    transaction: Knex,
+  ): Promise<NoteAccessContext> {
+    const note = await transaction(TableNote)
+      .select(FieldNameNote.ownerId, FieldNameNote.spaceType, FieldNameNote.teamId)
+      .where(FieldNameNote.id, noteId)
+      .first<
+        | Pick<Note, FieldNameNote.ownerId | FieldNameNote.spaceType | FieldNameNote.teamId>
+        | undefined
+      >();
+    if (note === undefined) {
+      throw new NotInDBError(
+        `There is no note with id ${noteId}`,
+        this.logger.getContext(),
+        'determinePermission',
+      );
+    }
+    return {
+      ownerId: note[FieldNameNote.ownerId],
+      spaceType: note[FieldNameNote.spaceType] ?? NoteSpaceType.PERSONAL,
+      teamId: note[FieldNameNote.teamId] ?? null,
+    };
+  }
+
+  private mapTeamRoleToPermission(role: TeamRole | null): PermissionLevel {
+    switch (role) {
+      case TeamRole.ADMIN:
+        return PermissionLevel.FULL;
+      case TeamRole.EDITOR:
+        return PermissionLevel.WRITE;
+      case TeamRole.VIEWER:
+        return PermissionLevel.READ;
+      default:
+        return PermissionLevel.DENY;
+    }
   }
 
   /**

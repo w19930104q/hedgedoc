@@ -10,6 +10,7 @@ import {
   Controller,
   Get,
   Param,
+  ParseIntPipe,
   Put,
   Query,
   Res,
@@ -24,6 +25,7 @@ import { NotePinStatusDto } from '../../../dtos/note-pin-status.dto';
 import { ExploreService } from '../../../explore/explore.service';
 import { ConsoleLoggerService } from '../../../logger/console-logger.service';
 import { NoteService } from '../../../notes/note.service';
+import { TeamsService } from '../../../teams/teams.service';
 import { OpenApi } from '../../utils/decorators/openapi.decorator';
 import { RequestUserId } from '../../utils/decorators/request-user-id.decorator';
 
@@ -38,6 +40,7 @@ export class ExploreController {
     private readonly logger: ConsoleLoggerService,
     private readonly exploreService: ExploreService,
     private readonly noteService: NoteService,
+    private readonly teamsService: TeamsService,
   ) {
     this.logger.setContext(ExploreController.name);
   }
@@ -84,6 +87,21 @@ export class ExploreController {
   @OpenApi(200)
   getMyPinnedNotes(@RequestUserId() userId: number): Promise<NoteExploreEntryDto[]> {
     return this.exploreService.getMyPinnedNoteExploreEntries(userId);
+  }
+
+  @Get('teams/:teamId')
+  @OpenApi(200, 400, 403, 404)
+  async getTeamNotes(
+    @RequestUserId() userId: number,
+    @Param('teamId', ParseIntPipe) teamId: number,
+    @Query('page') page = 1,
+    @Query('sort') sort?: OptionalSortMode,
+    @Query('search') search?: string,
+    @Query('type') type?: OptionalNoteType,
+  ): Promise<NoteExploreEntryDto[]> {
+    this.checkQueryParams(page, sort, type);
+    await this.teamsService.assertTeamMembership(userId, teamId);
+    return await this.exploreService.getTeamNoteExploreEntries(teamId, page, type, sort, search);
   }
 
   @Get('visited')

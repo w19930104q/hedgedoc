@@ -49,7 +49,8 @@
       "my": "My notes",
       "shared": "Shared with me",
       "public": "Public notes",
-      "visited": "Recently visited"
+      "visited": "Recently visited",
+      "teams": "Teams"
     },
     "filters": {
       "byType": {

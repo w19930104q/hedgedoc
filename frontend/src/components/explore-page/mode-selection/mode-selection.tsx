@@ -4,9 +4,12 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import React from 'react'
+import Link from 'next/link'
+import { Trans } from 'react-i18next'
 import { ModeLink } from './mode-link'
 import { useIsLoggedIn } from '../../../hooks/common/use-is-logged-in'
 import { Mode } from './mode'
+import styles from './mode-link.module.css'
 
 /**
  * Renders the switcher for the different modes of the explore page.
@@ -19,6 +22,11 @@ export const ModeSelection: React.FC = () => {
     <h2 className={'mb-3'}>
       <ModeLink mode={Mode.MY_NOTES} />
       {userLoggedIn && <ModeLink mode={Mode.SHARED_WITH_ME} />}
+      {userLoggedIn && (
+        <Link href={'/explore/teams'} className={styles.link}>
+          <Trans i18nKey={'explore.modes.teams'} />
+        </Link>
+      )}
       <ModeLink mode={Mode.PUBLIC} />
       <ModeLink mode={Mode.VISITED} />
     </h2>

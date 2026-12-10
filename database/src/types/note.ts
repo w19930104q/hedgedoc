@@ -9,6 +9,8 @@
  * The note object itself only contains basic metadata about the note. The content is stored in note revisions.
  * The permission management is extracted into the note-user and note-group permission tables.
  */
+import { NoteSpaceType } from './team.js'
+
 export interface Note {
   /** The unique id of the note for internal referencing */
   [FieldNameNote.id]: number
@@ -24,6 +26,12 @@ export interface Note {
 
   /** If a note should be visible in the public notes section */
   [FieldNameNote.publiclyVisible]: boolean
+
+  /** Whether the note belongs to a personal space or a team space */
+  [FieldNameNote.spaceType]: NoteSpaceType
+
+  /** The team the note belongs to when {@link Note.spaceType} is {@link NoteSpaceType.TEAM} */
+  [FieldNameNote.teamId]: number | null
 }
 
 export enum FieldNameNote {
@@ -32,11 +40,19 @@ export enum FieldNameNote {
   version = 'version',
   createdAt = 'created_at',
   publiclyVisible = 'publicly_visible',
+  spaceType = 'space_type',
+  teamId = 'team_id',
 }
 
 export const TableNote = 'note'
 
-export type TypeInsertNote = Omit<Note, FieldNameNote.id>
+export type TypeInsertNote = Omit<
+  Note,
+  FieldNameNote.id | FieldNameNote.spaceType | FieldNameNote.teamId
+> &
+  Partial<Pick<Note, FieldNameNote.spaceType | FieldNameNote.teamId>>
 export type TypeUpdateNote =
   | Pick<Note, FieldNameNote.ownerId>
   | Pick<Note, FieldNameNote.publiclyVisible>
+  | Pick<Note, FieldNameNote.spaceType>
+  | Pick<Note, FieldNameNote.teamId>

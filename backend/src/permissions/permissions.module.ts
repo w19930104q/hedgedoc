@@ -7,11 +7,12 @@ import { forwardRef, Module } from '@nestjs/common';
 
 import { GroupsModule } from '../groups/groups.module';
 import { NoteModule } from '../notes/note.module';
+import { TeamsModule } from '../teams/teams.module';
 import { UsersModule } from '../users/users.module';
 import { PermissionService } from './permission.service';
 
 @Module({
-  imports: [forwardRef(() => NoteModule), UsersModule, GroupsModule],
+  imports: [forwardRef(() => NoteModule), UsersModule, GroupsModule, TeamsModule],
   exports: [PermissionService],
   providers: [PermissionService],
 })

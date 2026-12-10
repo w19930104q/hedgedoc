@@ -15,6 +15,7 @@ import { MediaModule } from '../../media/media.module';
 import { NoteModule } from '../../notes/note.module';
 import { PermissionsModule } from '../../permissions/permissions.module';
 import { RevisionsModule } from '../../revisions/revisions.module';
+import { TeamsModule } from '../../teams/teams.module';
 import { UsersModule } from '../../users/users.module';
 import { AliasController } from './alias/alias.controller';
 import { ApiTokensController } from './api-tokens/api-tokens.controller';
@@ -27,6 +28,7 @@ import { ConfigController } from './config/config.controller';
 import { CsrfController } from './csrf/csrf.controller';
 import { ExploreController } from './explore/explore.controller';
 import { GroupsController } from './groups/groups.controller';
+import { TeamsController } from './teams/teams.controller';
 import { MeController } from './me/me.controller';
 import { MediaController } from './media/media.controller';
 import { NotesController } from './notes/notes.controller';
@@ -45,6 +47,7 @@ import { UsersController } from './users/users.controller';
     AuthModule,
     GroupsModule,
     NoteModule,
+    TeamsModule,
   ],
   controllers: [
     ApiTokensController,
@@ -59,6 +62,7 @@ import { UsersController } from './users/users.controller';
     AuthController,
     UsersController,
     GroupsController,
+    TeamsController,
     LdapController,
     LocalController,
     OidcController,

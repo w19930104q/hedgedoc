@@ -14,6 +14,7 @@ import {
   FieldNameNoteUserPermission,
   FieldNameUser,
   Group,
+  NoteSpaceType,
   TableGroup,
   TableMediaUpload,
   TableMediaUploadNote,
@@ -43,6 +44,7 @@ import { NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { LoggerModule } from '../logger/logger.module';
 import { NoteService } from '../notes/note.service';
+import { TeamsService } from '../teams/teams.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import { RevisionsService } from '../revisions/revisions.service';
 import { UsersService } from '../users/users.service';
@@ -79,6 +81,7 @@ describe('PermissionsService', () => {
         UsersService,
         EventEmitter2<NoteEventMap>,
         GroupsService,
+        TeamsService,
         NoteService,
         RevisionsService,
         AliasService,
@@ -240,6 +243,17 @@ describe('PermissionsService', () => {
       it(testCase.description, async () => {
         // Owner
         spyOnPermissionsServiceIsOwner.mockResolvedValue(testCase.isOwner);
+        mockSelect(
+          tracker,
+          [FieldNameNote.ownerId, FieldNameNote.spaceType, FieldNameNote.teamId],
+          TableNote,
+          FieldNameNote.id,
+          {
+            [FieldNameNote.ownerId]: testCase.isOwner ? mockUserId1 : mockUserId2,
+            [FieldNameNote.spaceType]: NoteSpaceType.PERSONAL,
+            [FieldNameNote.teamId]: null,
+          },
+        );
         // RegisteredUser
         spyOnUserServiceIsRegisteredUser.mockResolvedValue(testCase.isRegisteredUser);
         // maxGuestPermission

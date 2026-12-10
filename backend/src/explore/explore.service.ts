@@ -182,6 +182,33 @@ export class ExploreService {
   }
 
   /**
+   * Returns the shared document list of a team space. Membership is checked by the controller.
+   */
+  async getTeamNoteExploreEntries(
+    teamId: number,
+    page: number,
+    noteType?: NoteType | '',
+    sortBy?: OptionalSortMode,
+    search?: string,
+  ): Promise<NoteExploreEntryDto[]> {
+    return await this.knex.transaction(async (transaction) => {
+      const queryBase = transaction(TableNote).where(
+        `${TableNote}.${FieldNameNote.teamId}`,
+        teamId,
+      );
+      let query = this.applyCommonQuery(queryBase, transaction);
+      if (sortBy === SortMode.LAST_VISITED_ASC || sortBy === SortMode.LAST_VISITED_DESC) {
+        query = this.joinWithTableVisitedNote(query);
+      }
+      query = this.applyFiltersToQuery(query, noteType, search);
+      query = this.applySortingToQuery(query, sortBy);
+      query = this.applyPaginationToQuery(query, page);
+      const results = (await query) as QueryResult[];
+      return await this.transformQueryResultIntoDtos(results, transaction);
+    });
+  }
+
+  /**
    * Return a list of {@link NoteExploreEntryDto} that the user has pinned.
    *
    * @param userId The user that has the notes pinned.

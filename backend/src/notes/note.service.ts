@@ -3,15 +3,21 @@
  *
  * SPDX-License-Identifier: AGPL-3.0-only
  */
-import { PermissionLevel } from '@hedgedoc/commons';
+import { MoveNoteSpaceInterface, PermissionLevel } from '@hedgedoc/commons';
 import {
   FieldNameAlias,
   FieldNameNote,
+  FieldNameNoteGroupPermission,
+  FieldNameNoteUserPermission,
   FieldNameRevision,
   FieldNameVisitedNote,
   Note,
+  NoteSpaceType,
+  TeamRole,
   TableAlias,
   TableNote,
+  TableNoteGroupPermission,
+  TableNoteUserPermission,
   TableVisitedNote,
 } from '@hedgedoc/database';
 import { SpecialGroup } from '@hedgedoc/database';
@@ -29,6 +35,7 @@ import {
   GenericDBError,
   MaximumDocumentLengthExceededError,
   NotInDBError,
+  PermissionError,
 } from '../errors/errors';
 import { NoteEvent, NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
@@ -36,6 +43,7 @@ import { ConsoleLoggerService } from '../logger/console-logger.service';
 import { PermissionService } from '../permissions/permission.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import { RevisionsService } from '../revisions/revisions.service';
+import { TeamsService } from '../teams/teams.service';
 import {
   dateTimeToDB,
   dateTimeToISOString,
@@ -58,6 +66,7 @@ export class NoteService {
     private aliasService: AliasService,
     @Inject(forwardRef(() => PermissionService))
     private permissionService: PermissionService,
+    private teamsService: TeamsService,
     private realtimeNoteStore: RealtimeNoteStore,
     private eventEmitter: EventEmitter2<NoteEventMap>,
   ) {
@@ -131,37 +140,131 @@ export class NoteService {
 
       await this.revisionsService.createRevision(noteId, noteContent, true, transaction);
 
-      const everyoneDefaultAccessLevel = this.noteConfig.permissions.default.everyone;
-      const loggedInUsersDefaultAccessLevel = this.noteConfig.permissions.default.loggedIn;
-
-      if (everyoneDefaultAccessLevel !== PermissionLevel.DENY) {
-        const everyoneAccessGroupId = await this.groupsService.getGroupIdByName(
-          SpecialGroup.EVERYONE,
-          transaction,
-        );
-        await this.permissionService.setGroupPermission(
-          noteId,
-          everyoneAccessGroupId,
-          everyoneDefaultAccessLevel === PermissionLevel.WRITE,
-          transaction,
-        );
-      }
-
-      if (loggedInUsersDefaultAccessLevel !== PermissionLevel.DENY) {
-        const loggedInUsersAccessGroupId = await this.groupsService.getGroupIdByName(
-          SpecialGroup.LOGGED_IN,
-          transaction,
-        );
-        await this.permissionService.setGroupPermission(
-          noteId,
-          loggedInUsersAccessGroupId,
-          loggedInUsersDefaultAccessLevel === PermissionLevel.WRITE,
-          transaction,
-        );
-      }
+      await this.applyDefaultPersonalPermissions(noteId, transaction);
 
       return noteId;
     });
+  }
+
+  /**
+   * Moves a note between the caller's personal space and a team space.
+   *
+   * The controller's FULL permission check ensures the caller owns a personal note or is a team
+   * administrator of the source team. Moving into a team additionally requires editor or admin
+   * role in the destination team. All document-level ACLs are removed so the destination space
+   * rules become the single source of authorization.
+   */
+  async moveNoteSpace(
+    userId: number,
+    noteId: number,
+    moveRequest: MoveNoteSpaceInterface,
+  ): Promise<NoteMetadataDto> {
+    await this.knex.transaction(async (transaction) => {
+      const note = await transaction(TableNote)
+        .select(FieldNameNote.ownerId, FieldNameNote.spaceType, FieldNameNote.teamId)
+        .where(FieldNameNote.id, noteId)
+        .first<
+          | Pick<Note, FieldNameNote.ownerId | FieldNameNote.spaceType | FieldNameNote.teamId>
+          | undefined
+        >();
+      if (note === undefined) {
+        throw new NotInDBError(
+          `There is no note with id ${noteId}`,
+          this.logger.getContext(),
+          'moveNoteSpace',
+        );
+      }
+
+      const currentSpace = note[FieldNameNote.spaceType] ?? NoteSpaceType.PERSONAL;
+
+      if (moveRequest.space === NoteSpaceType.TEAM) {
+        const targetTeamId = moveRequest.teamId;
+        const targetRole = await this.teamsService.getMembershipRole(
+          userId,
+          targetTeamId,
+          transaction,
+        );
+        if (targetRole === null || targetRole === TeamRole.VIEWER) {
+          throw new PermissionError(
+            'You need editor or administrator role in the target team to move a document into it.',
+            this.logger.getContext(),
+            'moveNoteSpace',
+          );
+        }
+
+        if (currentSpace === NoteSpaceType.TEAM && note[FieldNameNote.teamId] === targetTeamId) {
+          return;
+        }
+
+        await transaction(TableNote)
+          .where(FieldNameNote.id, noteId)
+          .update({
+            [FieldNameNote.spaceType]: NoteSpaceType.TEAM,
+            [FieldNameNote.teamId]: targetTeamId,
+            [FieldNameNote.publiclyVisible]: false,
+          });
+        await this.clearNoteAcls(noteId, transaction);
+        return;
+      }
+
+      if (currentSpace === NoteSpaceType.PERSONAL) {
+        return;
+      }
+
+      await transaction(TableNote)
+        .where(FieldNameNote.id, noteId)
+        .update({
+          [FieldNameNote.spaceType]: NoteSpaceType.PERSONAL,
+          [FieldNameNote.teamId]: null,
+          [FieldNameNote.ownerId]: userId,
+          [FieldNameNote.publiclyVisible]: this.noteConfig.permissions.default.publiclyVisible,
+        });
+      await this.clearNoteAcls(noteId, transaction);
+      await this.applyDefaultPersonalPermissions(noteId, transaction);
+    });
+
+    this.eventEmitter.emit(NoteEvent.PERMISSION_CHANGE, noteId);
+    return await this.toNoteMetadataDto(noteId);
+  }
+
+  private async clearNoteAcls(noteId: number, transaction: Knex): Promise<void> {
+    await transaction(TableNoteUserPermission)
+      .where(FieldNameNoteUserPermission.noteId, noteId)
+      .delete();
+    await transaction(TableNoteGroupPermission)
+      .where(FieldNameNoteGroupPermission.noteId, noteId)
+      .delete();
+  }
+
+  private async applyDefaultPersonalPermissions(noteId: number, transaction: Knex): Promise<void> {
+    const everyoneDefaultAccessLevel = this.noteConfig.permissions.default.everyone;
+    const loggedInUsersDefaultAccessLevel = this.noteConfig.permissions.default.loggedIn;
+
+    if (everyoneDefaultAccessLevel !== PermissionLevel.DENY) {
+      const everyoneAccessGroupId = await this.groupsService.getGroupIdByName(
+        SpecialGroup.EVERYONE,
+        transaction,
+      );
+      await this.permissionService.setGroupPermission(
+        noteId,
+        everyoneAccessGroupId,
+        everyoneDefaultAccessLevel === PermissionLevel.WRITE,
+        transaction,
+      );
+    }
+
+    if (loggedInUsersDefaultAccessLevel !== PermissionLevel.DENY) {
+      const loggedInUsersAccessGroupId = await this.groupsService.getGroupIdByName(
+        SpecialGroup.LOGGED_IN,
+        transaction,
+      );
+      await this.permissionService.setGroupPermission(
+        noteId,
+        loggedInUsersAccessGroupId,
+        loggedInUsersDefaultAccessLevel === PermissionLevel.WRITE,
+        transaction,
+      );
+    }
   }
 
   /**
@@ -280,7 +383,12 @@ export class NoteService {
     const aliases = await this.aliasService.getAllAliases(noteId, transaction);
     const noteAliases = this.aliasService.toNoteAliasesDto(aliases);
     const note = await transaction(TableNote)
-      .select(FieldNameNote.createdAt, FieldNameNote.version)
+      .select(
+        FieldNameNote.createdAt,
+        FieldNameNote.version,
+        FieldNameNote.spaceType,
+        FieldNameNote.teamId,
+      )
       .where(FieldNameNote.id, noteId)
       .first();
     if (note === undefined) {
@@ -331,6 +439,8 @@ export class NoteService {
       // We're expanding a DTO here which is technically a class - in this case this is fine.
       // oxlint-disable-next-line typescript/no-misused-spread
       ...noteAliases,
+      space: note[FieldNameNote.spaceType] ?? NoteSpaceType.PERSONAL,
+      teamId: note[FieldNameNote.teamId] ?? null,
       title: latestRevision.title,
       description: latestRevision.description,
       tags,

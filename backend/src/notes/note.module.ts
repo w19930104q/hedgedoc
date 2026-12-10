@@ -10,6 +10,7 @@ import { GroupsModule } from '../groups/groups.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { RealtimeNoteModule } from '../realtime/realtime-note/realtime-note.module';
 import { RevisionsModule } from '../revisions/revisions.module';
+import { TeamsModule } from '../teams/teams.module';
 import { UsersModule } from '../users/users.module';
 import { NoteService } from './note.service';
 
@@ -19,6 +20,7 @@ import { NoteService } from './note.service';
     RevisionsModule,
     UsersModule,
     GroupsModule,
+    TeamsModule,
     RealtimeNoteModule,
     forwardRef(() => PermissionsModule),
   ],

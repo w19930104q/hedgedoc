@@ -4,17 +4,20 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 import { PermissionLevel } from '@hedgedoc/commons';
-import { FieldNameRevision } from '@hedgedoc/database';
+import { FieldNameNote, FieldNameRevision, TableNote } from '@hedgedoc/database';
 import { Optional } from '@mrdrogdrog/optional';
 import { BeforeApplicationShutdown, Inject, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import { Knex } from 'knex';
+import { InjectConnection } from 'nest-knexjs';
 
 import noteConfiguration, { NoteConfig } from '../../config/note.config';
 import { NoteEvent } from '../../events';
 import { ConsoleLoggerService } from '../../logger/console-logger.service';
 import { PermissionService } from '../../permissions/permission.service';
 import { RevisionsService } from '../../revisions/revisions.service';
+import { TeamEvent, TeamMembershipChangePayload } from '../../teams/teams.events';
 import { RealtimeConnection } from './realtime-connection';
 import { RealtimeNote } from './realtime-note';
 import { RealtimeNoteStore } from './realtime-note-store';
@@ -29,6 +32,8 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
     @Inject(noteConfiguration.KEY)
     private noteConfig: NoteConfig,
     private permissionService: PermissionService,
+    @InjectConnection()
+    private readonly knex: Knex,
   ) {}
 
   /**
@@ -133,6 +138,32 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
     realtimeNote.announcePermissionsUpdate();
     const allConnections = realtimeNote.getConnections();
     await this.updateOrCloseConnection(allConnections, noteId);
+  }
+
+  /**
+   * Applies team membership and role changes to every currently open connection of the team's notes.
+   * The database permission check is authoritative, so removed users are disconnected and role changes
+   * immediately update edit acceptance.
+   */
+  @OnEvent(TeamEvent.MEMBERSHIP_CHANGE)
+  public async handleTeamMembershipChanged(payload: TeamMembershipChangePayload): Promise<void> {
+    const noteIds = await this.knex(TableNote)
+      .pluck<number[]>(FieldNameNote.id)
+      .where(FieldNameNote.teamId, payload.teamId);
+
+    for (const noteId of noteIds) {
+      const realtimeNote = this.realtimeNoteStore.find(noteId);
+      if (realtimeNote === undefined) {
+        continue;
+      }
+
+      realtimeNote.announcePermissionsUpdate();
+      let connections = realtimeNote.getConnections();
+      if (payload.userId !== undefined) {
+        connections = connections.filter((connection) => connection.getUserId() === payload.userId);
+      }
+      await this.updateOrCloseConnection(connections, noteId);
+    }
   }
 
   /**

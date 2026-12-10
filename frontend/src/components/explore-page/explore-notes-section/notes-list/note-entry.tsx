@@ -21,6 +21,7 @@ import type { NoteExploreEntryInterface } from '@hedgedoc/commons'
 import { useTranslatedText } from '../../../../hooks/common/use-translated-text'
 import { Trans, useTranslation } from 'react-i18next'
 import { PinNoteMenuEntry } from './pin-note-menu-entry'
+import { MoveNoteMenuEntry } from './move-note-menu-entry'
 import styles from './note-entry.module.css'
 
 interface NoteListEntryProps extends NoteExploreEntryInterface {
@@ -80,6 +81,7 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
       value: formatChangedAt(lastChangedAt)
     }
   }, [showLastVisitedTime, lastVisitedAt, lastChangedAt])
+  const isOwner = owner !== null && currentUser?.username === owner
 
   return (
     <div className={'border-top border-bottom py-3 d-flex align-items-center'}>
@@ -107,12 +109,9 @@ export const NoteListEntry: React.FC<NoteListEntryProps> = ({
           <UiIcon icon={IconThreeDotsVertical} />
         </Dropdown.Toggle>
         <Dropdown.Menu>
-          <DeleteNoteMenuEntry
-            noteTitle={title}
-            isOwner={owner !== null && currentUser?.username === owner}
-            onConfirm={onClickDeleteNote}
-          />
+          <DeleteNoteMenuEntry noteTitle={title} isOwner={isOwner} onConfirm={onClickDeleteNote} />
           <PinNoteMenuEntry noteAlias={primaryAlias} isPinned={isPinned} />
+          <MoveNoteMenuEntry noteAlias={primaryAlias} isOwner={isOwner} onMoved={updateExplorePage} />
         </Dropdown.Menu>
       </Dropdown>
     </div>

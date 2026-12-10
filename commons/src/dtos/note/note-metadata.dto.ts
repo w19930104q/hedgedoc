@@ -7,6 +7,7 @@
 import { z } from 'zod'
 import { NotePermissionsSchema } from '../permissions/index.js'
 import { NoteAliasesSchema } from '../alias/note-aliases.dto.js'
+import { NoteSpaceTypeSchema } from '../team/index.js'
 
 export const NoteMetadataSchema = NoteAliasesSchema.merge(
   z.object({
@@ -29,6 +30,14 @@ export const NoteMetadataSchema = NoteAliasesSchema.merge(
       .describe('Timestamp when the note was created'),
     editedBy: z.array(z.string()).describe('List of users who edited the note'),
     permissions: NotePermissionsSchema.describe('The permissions of the current note'),
+    space: NoteSpaceTypeSchema.optional().describe('The space that contains the note'),
+    teamId: z
+      .number()
+      .int()
+      .positive()
+      .nullable()
+      .optional()
+      .describe('The team id when the note is in a team space'),
   }),
 ).describe('The metadata of a note')
 

@@ -10,6 +10,7 @@ import {
   FieldNameNote,
   FieldNameRevision,
   NoteType,
+  NoteSpaceType,
   TableAlias,
   TableNote,
   type Revision,
@@ -45,6 +46,7 @@ import { PermissionService } from '../permissions/permission.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import type { RealtimeNote } from '../realtime/realtime-note/realtime-note';
 import { RevisionsService } from '../revisions/revisions.service';
+import { TeamsService } from '../teams/teams.service';
 import { UsersService } from '../users/users.service';
 import { dateTimeToDB, getCurrentDateTime } from '../utils/datetime';
 import { NoteService } from './note.service';
@@ -101,6 +103,7 @@ describe('NoteService', () => {
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
         UsersService,
+        TeamsService,
       ],
       imports: [
         LoggerModule,
@@ -457,7 +460,12 @@ describe('NoteService', () => {
       );
       mockSelect(
         tracker,
-        [FieldNameNote.createdAt, FieldNameNote.version],
+        [
+          FieldNameNote.createdAt,
+          FieldNameNote.version,
+          FieldNameNote.spaceType,
+          FieldNameNote.teamId,
+        ],
         TableNote,
         FieldNameNote.id,
         [],
@@ -504,13 +512,20 @@ describe('NoteService', () => {
 
       mockSelect(
         tracker,
-        [FieldNameNote.createdAt, FieldNameNote.version],
+        [
+          FieldNameNote.createdAt,
+          FieldNameNote.version,
+          FieldNameNote.spaceType,
+          FieldNameNote.teamId,
+        ],
         TableNote,
         FieldNameNote.id,
         [
           {
             [FieldNameNote.version]: 2,
             [FieldNameNote.createdAt]: mockCreatedAt,
+            [FieldNameNote.spaceType]: NoteSpaceType.PERSONAL,
+            [FieldNameNote.teamId]: null,
           },
         ],
       );
@@ -528,6 +543,8 @@ describe('NoteService', () => {
         version: 2,
         updatedAt: mockUpdatedAtIso,
         lastUpdatedBy: mockUsername,
+        space: NoteSpaceType.PERSONAL,
+        teamId: null,
       });
     });
   });
@@ -545,6 +562,8 @@ describe('NoteService', () => {
         version: 2,
         updatedAt: mockUpdatedAtIso,
         lastUpdatedBy: mockUsername,
+        space: NoteSpaceType.PERSONAL,
+        teamId: null,
       });
       jest.spyOn(service, 'getNoteContent').mockResolvedValue(mockNoteContent);
       jest.spyOn(service, 'toNoteMetadataDto').mockResolvedValue(mockNoteMetadata);

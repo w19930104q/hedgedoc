@@ -7,6 +7,7 @@ import { describe, it, expect, beforeAll, beforeEach, afterAll, jest } from '@je
 import { PermissionLevel } from '@hedgedoc/commons';
 import { FieldNameRevision, Revision } from '@hedgedoc/database';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import type { Knex } from 'knex';
 import { Mock } from 'ts-mockery';
 
 import { NoteConfig } from '../../config/note.config';
@@ -102,6 +103,7 @@ describe('RealtimeNoteService', () => {
         }
       },
     });
+    const mockedKnex = Mock.of<Knex>({});
 
     const schedulerRegistry = Mock.of<SchedulerRegistry>({
       addInterval: jest.fn(),
@@ -135,6 +137,7 @@ describe('RealtimeNoteService', () => {
       schedulerRegistry,
       mockedNoteConfig,
       mockedPermissionService,
+      mockedKnex,
     );
   });
 

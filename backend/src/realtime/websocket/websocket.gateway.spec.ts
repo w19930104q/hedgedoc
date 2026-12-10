@@ -35,6 +35,7 @@ import { RealtimeConnection } from '../realtime-note/realtime-connection';
 import { RealtimeNote } from '../realtime-note/realtime-note';
 import { RealtimeNoteStore } from '../realtime-note/realtime-note-store';
 import { RealtimeNoteService } from '../realtime-note/realtime-note.service';
+import { TeamsService } from '../../teams/teams.service';
 import * as extractNoteIdFromRequestUrlModule from './utils/extract-note-id-from-request-url';
 import { WebsocketGateway } from './websocket.gateway';
 
@@ -89,6 +90,7 @@ describe('Websocket gateway', () => {
         RealtimeNoteService,
         UsersService,
         PermissionService,
+        TeamsService,
         SessionService,
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
