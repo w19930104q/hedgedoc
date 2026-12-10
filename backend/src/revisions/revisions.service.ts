@@ -39,6 +39,7 @@ import {
   getCurrentDateTime,
 } from '../utils/datetime';
 import { extractRevisionMetadataFromContent } from './utils/extract-revision-metadata-from-content';
+import { NoteNotificationEventService } from '../notifications/note-notification-event.service';
 
 interface NoteRevisionCountDbResult {
   [FieldNameRevision.noteId]: number;
@@ -61,6 +62,7 @@ export class RevisionsService {
     @InjectConnection()
     private readonly knex: Knex,
     @Inject(noteConfiguration.KEY) private noteConfig: NoteConfig,
+    private readonly notificationEventService: NoteNotificationEventService,
   ) {
     this.logger.setContext(RevisionsService.name);
   }
@@ -333,6 +335,7 @@ export class RevisionsService {
     firstRevision: boolean = false,
     transaction?: Knex,
     yjsStateVector?: ArrayBuffer,
+    modifierIds: number[] = [],
   ): Promise<void> {
     this.logger.debug(`Creating revision for note '${noteId}'`, 'createRevision');
     if (!transaction) {
@@ -343,11 +346,19 @@ export class RevisionsService {
           firstRevision,
           newTransaction,
           yjsStateVector,
+          modifierIds,
         );
       });
       return;
     }
-    await this.innerCreateRevision(noteId, newContent, firstRevision, transaction, yjsStateVector);
+    await this.innerCreateRevision(
+      noteId,
+      newContent,
+      firstRevision,
+      transaction,
+      yjsStateVector,
+      modifierIds,
+    );
   }
 
   /**
@@ -366,6 +377,7 @@ export class RevisionsService {
     firstRevision: boolean,
     transaction: Knex,
     yjsStateVector?: ArrayBuffer,
+    modifierIds: number[] = [],
   ): Promise<void> {
     const latestRevision = firstRevision ? null : await this.getLatestRevision(noteId, transaction);
     const oldContent = latestRevision?.content;
@@ -409,6 +421,12 @@ export class RevisionsService {
         })),
       );
     }
+    await this.notificationEventService.recordRevisionEvent(
+      noteId,
+      newUuid,
+      modifierIds,
+      transaction,
+    );
     this.logger.debug(`created revision '${newUuid}' for note '${noteId}'`, 'innerCreateRevision');
   }
 

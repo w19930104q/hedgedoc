@@ -157,7 +157,7 @@ export class NotesController {
     @MarkdownBody() text: string,
   ): Promise<NoteDto> {
     this.logger.debug('Got raw markdown: ' + text, 'updateNote');
-    await this.noteService.updateNote(noteId, text);
+    await this.noteService.updateNote(noteId, text, userId);
     return await this.noteService.toNoteDto(noteId);
   }
 

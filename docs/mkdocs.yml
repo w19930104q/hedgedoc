@@ -39,6 +39,7 @@ nav:
         - Overview: references/config/index.md
         - General: references/config/general.md
         - Notes: references/config/notes.md
+        - Notifications: references/config/notifications.md
         - Database: references/config/database.md
         - Authentication:
           - Overview: references/config/auth/index.md

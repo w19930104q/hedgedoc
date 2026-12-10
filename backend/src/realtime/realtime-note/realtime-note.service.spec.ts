@@ -307,6 +307,32 @@ describe('RealtimeNoteService', () => {
       false, // this cannot be an initial revision, since this is created during note creation
       undefined, // the test doesn't use knex transactions
       mockedYjsStateBuffer,
+      [],
+    );
+  });
+
+  it('includes the connected users that modified the note in the saved revision event', async () => {
+    mockGetLatestRevision(true);
+    jest.spyOn(realtimeNoteStore, 'find').mockImplementation(() => undefined);
+    jest.spyOn(realtimeNoteStore, 'create').mockImplementation(() => realtimeNote);
+
+    await realtimeNoteService.getOrCreateRealtimeNote(mockedNoteId);
+    jest.spyOn(revisionsService, 'createRevision').mockResolvedValue();
+    const editor = new MockConnectionBuilder(realtimeNote)
+      .withAcceptingRealtimeUserStatus()
+      .withLoggedInUser(readWriteUserId)
+      .build();
+
+    realtimeNote.getRealtimeDoc().emit('update', [1, 2, 3], editor.getSyncAdapter());
+    realtimeNote.emit('beforeDestroy');
+
+    expect(revisionsService.createRevision).toHaveBeenCalledWith(
+      mockedNoteId,
+      mockedContent,
+      false,
+      undefined,
+      mockedYjsStateBuffer,
+      [readWriteUserId],
     );
   });
 

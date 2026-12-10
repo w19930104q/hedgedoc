@@ -6,10 +6,11 @@
 import { Module } from '@nestjs/common';
 
 import { AliasModule } from '../alias/alias.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 import { RevisionsService } from './revisions.service';
 
 @Module({
-  imports: [AliasModule],
+  imports: [AliasModule, NotificationsModule],
   providers: [RevisionsService],
   exports: [RevisionsService],
 })

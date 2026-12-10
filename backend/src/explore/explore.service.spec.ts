@@ -32,6 +32,7 @@ import { mockKnexDb } from '../database/mock/provider';
 import { NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { LoggerModule } from '../logger/logger.module';
+import { NoteNotificationEventService } from '../notifications/note-notification-event.service';
 import { NoteService } from '../notes/note.service';
 import { PermissionService } from '../permissions/permission.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
@@ -77,6 +78,10 @@ describe('ExploreService', () => {
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
         UsersService,
+        {
+          provide: NoteNotificationEventService,
+          useValue: { recordRevisionEvent: jest.fn() },
+        },
         ExploreService,
       ],
       imports: [

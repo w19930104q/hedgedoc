@@ -26,6 +26,7 @@ import { NoteEventMap } from '../../events';
 import { GroupsService } from '../../groups/groups.service';
 import { LoggerModule } from '../../logger/logger.module';
 import { NoteService } from '../../notes/note.service';
+import { NoteNotificationEventService } from '../../notifications/note-notification-event.service';
 import { PermissionService } from '../../permissions/permission.service';
 import { RevisionsService } from '../../revisions/revisions.service';
 import { SessionService } from '../../sessions/session.service';
@@ -93,6 +94,10 @@ describe('Websocket gateway', () => {
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
         SchedulerRegistry,
+        {
+          provide: NoteNotificationEventService,
+          useValue: { recordRevisionEvent: jest.fn() },
+        },
       ],
       imports: [
         LoggerModule,

@@ -242,10 +242,17 @@ export class NoteService {
    * @param noteContent the new content
    * @throws NotInDBError if there is no note with this id or aliases
    */
-  async updateNote(noteId: number, noteContent: string): Promise<void> {
+  async updateNote(noteId: number, noteContent: string, modifierId?: number): Promise<void> {
     this.logger.debug(`Updating note content for note '${noteId}': ${noteContent}`, 'updateNote');
     this.eventEmitter.emit(NoteEvent.CLOSE_REALTIME, noteId);
-    await this.revisionsService.createRevision(noteId, noteContent);
+    await this.revisionsService.createRevision(
+      noteId,
+      noteContent,
+      false,
+      undefined,
+      undefined,
+      modifierId === undefined ? [] : [modifierId],
+    );
   }
 
   /**

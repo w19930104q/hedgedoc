@@ -14,6 +14,9 @@ import {
   MediaUploadNote,
   Note,
   NoteGroupPermission,
+  NoteNotificationDelivery,
+  NoteNotificationEvent,
+  NoteSubscription,
   NoteUserPermission,
   Revision,
   RevisionTag,
@@ -28,6 +31,9 @@ import {
   TableMediaUploadNote,
   TableNote,
   TableNoteGroupPermission,
+  TableNoteNotificationDelivery,
+  TableNoteNotificationEvent,
+  TableNoteSubscription,
   TableNoteUserPermission,
   TableRevision,
   TableRevisionTag,
@@ -36,6 +42,9 @@ import {
   TableUserPinnedNote,
   TypeInsertGroup,
   TypeInsertNote,
+  TypeInsertNoteNotificationDelivery,
+  TypeInsertNoteNotificationEvent,
+  TypeInsertNoteSubscription,
   TypeInsertUser,
   TypeUpdateAlias,
   TypeUpdateGroup,
@@ -43,6 +52,7 @@ import {
   TypeUpdateMediaUpload,
   TypeUpdateNote,
   TypeUpdateNoteGroupPermission,
+  TypeUpdateNoteNotificationDelivery,
   TypeUpdateNoteUserPermission,
   TypeUpdateUser,
   User,
@@ -70,6 +80,19 @@ declare module 'knex/types/tables.js' {
       NoteGroupPermission,
       NoteGroupPermission,
       TypeUpdateNoteGroupPermission
+    >;
+    [TableNoteNotificationDelivery]: KnexOriginal.CompositeTableType<
+      NoteNotificationDelivery,
+      TypeInsertNoteNotificationDelivery,
+      TypeUpdateNoteNotificationDelivery
+    >;
+    [TableNoteNotificationEvent]: KnexOriginal.CompositeTableType<
+      NoteNotificationEvent,
+      TypeInsertNoteNotificationEvent
+    >;
+    [TableNoteSubscription]: KnexOriginal.CompositeTableType<
+      NoteSubscription,
+      TypeInsertNoteSubscription
     >;
     [TableNoteUserPermission]: KnexOriginal.CompositeTableType<
       NoteUserPermission,

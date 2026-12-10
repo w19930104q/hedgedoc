@@ -37,6 +37,7 @@ import {
 import { mockKnexDb } from '../database/mock/provider';
 import { GenericDBError, NotInDBError } from '../errors/errors';
 import { LoggerModule } from '../logger/logger.module';
+import { NoteNotificationEventService } from '../notifications/note-notification-event.service';
 import { dateTimeToDB, getCurrentDateTime } from '../utils/datetime';
 import { RevisionsService } from './revisions.service';
 import * as utilsExtractRevisionMetadataFromContentModule from './utils/extract-revision-metadata-from-content';
@@ -50,6 +51,7 @@ jest.mock('./utils/extract-revision-metadata-from-content');
 describe('RevisionsService', () => {
   let service: RevisionsService;
   let aliasService: AliasService;
+  let notificationEventService: NoteNotificationEventService;
   let tracker: Tracker;
   let knexProvider: Provider;
   let noteConfig: NoteConfig;
@@ -78,7 +80,16 @@ describe('RevisionsService', () => {
     [tracker, knexProvider] = mockKnexDb();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [RevisionsService, knexProvider, AliasService, EventEmitter2<NoteEventMap>],
+      providers: [
+        RevisionsService,
+        knexProvider,
+        AliasService,
+        EventEmitter2<NoteEventMap>,
+        {
+          provide: NoteNotificationEventService,
+          useValue: { recordRevisionEvent: jest.fn() },
+        },
+      ],
       imports: [
         LoggerModule,
         await ConfigModule.forRoot({
@@ -90,6 +101,7 @@ describe('RevisionsService', () => {
 
     service = module.get<RevisionsService>(RevisionsService);
     aliasService = module.get<AliasService>(AliasService);
+    notificationEventService = module.get(NoteNotificationEventService);
   });
 
   afterEach(() => {
@@ -409,6 +421,12 @@ describe('RevisionsService', () => {
         [mockRevisionUuid1],
       );
       await service.createRevision(mockNoteId, mockContent2, false);
+      expect(notificationEventService.recordRevisionEvent).toHaveBeenCalledWith(
+        mockNoteId,
+        mockRevisionUuid1,
+        [],
+        expect.anything(),
+      );
       expectBindings(tracker, 'insert', [
         [
           mockContent2,

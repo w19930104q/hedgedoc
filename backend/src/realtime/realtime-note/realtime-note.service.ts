@@ -8,6 +8,7 @@ import { FieldNameRevision } from '@hedgedoc/database';
 import { Optional } from '@mrdrogdrog/optional';
 import { BeforeApplicationShutdown, Inject, Injectable } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
+import type { Listener } from 'eventemitter2';
 import { SchedulerRegistry } from '@nestjs/schedule';
 
 import noteConfiguration, { NoteConfig } from '../../config/note.config';
@@ -21,6 +22,8 @@ import { RealtimeNoteStore } from './realtime-note-store';
 
 @Injectable()
 export class RealtimeNoteService implements BeforeApplicationShutdown {
+  private readonly modifierIdsByNote = new Map<number, Set<number>>();
+
   constructor(
     private revisionsService: RevisionsService,
     private readonly logger: ConsoleLoggerService,
@@ -47,6 +50,7 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
   public saveRealtimeNote(realtimeNote: RealtimeNote): void {
     const encodedStateUpdate = realtimeNote.getRealtimeDoc().encodeStateAsUpdate();
     const encodedStateUpdateBytes = new Uint8Array(encodedStateUpdate);
+    const modifierIds = [...(this.modifierIdsByNote.get(realtimeNote.getNoteId()) ?? [])];
     this.revisionsService
       .createRevision(
         realtimeNote.getNoteId(),
@@ -54,8 +58,10 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
         false,
         undefined,
         encodedStateUpdateBytes.buffer,
+        modifierIds,
       )
       .then(() => {
+        this.modifierIdsByNote.delete(realtimeNote.getNoteId());
         realtimeNote.announceMetadataUpdate();
       })
       .catch((reason) => this.logger.error(reason));
@@ -87,11 +93,33 @@ export class RealtimeNoteService implements BeforeApplicationShutdown {
       lastRevision[FieldNameRevision.content],
       lastRevision[FieldNameRevision.yjsStateVector] ?? undefined,
     );
+    const updateListener = realtimeNote
+      .getRealtimeDoc()
+      .on('update', (_update, origin) => this.recordModifier(realtimeNote, origin), {
+        objectify: true,
+      }) as Listener;
     realtimeNote.on('beforeDestroy', () => {
       this.saveRealtimeNote(realtimeNote);
     });
+    realtimeNote.on('destroy', () => {
+      updateListener.off();
+      this.modifierIdsByNote.delete(noteId);
+    });
     this.startPersistTimer(realtimeNote);
     return realtimeNote;
+  }
+
+  private recordModifier(realtimeNote: RealtimeNote, origin: unknown): void {
+    const connection = realtimeNote
+      .getConnections()
+      .find((candidate) => candidate.getSyncAdapter() === origin);
+    if (!connection) {
+      return;
+    }
+    const noteId = realtimeNote.getNoteId();
+    const modifierIds = this.modifierIdsByNote.get(noteId) ?? new Set<number>();
+    modifierIds.add(connection.getUserId());
+    this.modifierIdsByNote.set(noteId, modifierIds);
   }
 
   /**

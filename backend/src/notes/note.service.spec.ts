@@ -41,6 +41,7 @@ import type { NoteEventMap } from '../events';
 import { NoteEvent } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { LoggerModule } from '../logger/logger.module';
+import { NoteNotificationEventService } from '../notifications/note-notification-event.service';
 import { PermissionService } from '../permissions/permission.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import type { RealtimeNote } from '../realtime/realtime-note/realtime-note';
@@ -101,6 +102,10 @@ describe('NoteService', () => {
         RealtimeNoteStore,
         EventEmitter2<NoteEventMap>,
         UsersService,
+        {
+          provide: NoteNotificationEventService,
+          useValue: { recordRevisionEvent: jest.fn() },
+        },
       ],
       imports: [
         LoggerModule,
@@ -421,7 +426,14 @@ describe('NoteService', () => {
 
     it('creates a new revision', async () => {
       await service.updateNote(mockNoteId, mockNoteContent);
-      expect(revisionServiceSpy).toHaveBeenCalledWith(mockNoteId, mockNoteContent);
+      expect(revisionServiceSpy).toHaveBeenCalledWith(
+        mockNoteId,
+        mockNoteContent,
+        false,
+        undefined,
+        undefined,
+        [],
+      );
       expect(eventEmitterSpy).toHaveBeenCalledWith(NoteEvent.CLOSE_REALTIME, mockNoteId);
     });
   });

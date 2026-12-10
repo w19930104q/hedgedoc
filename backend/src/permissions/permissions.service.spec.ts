@@ -42,6 +42,7 @@ import { GenericDBError, NotInDBError, PermissionError } from '../errors/errors'
 import { NoteEventMap } from '../events';
 import { GroupsService } from '../groups/groups.service';
 import { LoggerModule } from '../logger/logger.module';
+import { NoteNotificationEventService } from '../notifications/note-notification-event.service';
 import { NoteService } from '../notes/note.service';
 import { RealtimeNoteStore } from '../realtime/realtime-note/realtime-note-store';
 import { RevisionsService } from '../revisions/revisions.service';
@@ -83,6 +84,10 @@ describe('PermissionsService', () => {
         RevisionsService,
         AliasService,
         RealtimeNoteStore,
+        {
+          provide: NoteNotificationEventService,
+          useValue: { recordRevisionEvent: jest.fn() },
+        },
       ],
       imports: [
         LoggerModule,

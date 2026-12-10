@@ -27,6 +27,7 @@ import externalConfig from './config/external-services.config';
 import { Loglevel } from './config/loglevel.enum';
 import mediaConfig from './config/media.config';
 import noteConfig from './config/note.config';
+import notificationConfig from './config/notification.config';
 import securityConfig from './config/security.config';
 import { eventModuleConfig } from './events';
 import { ExploreModule } from './explore/explore.module';
@@ -39,6 +40,7 @@ import { MediaModule } from './media/media.module';
 import { MediaRedirectModule } from './media-redirect/media-redirect.module';
 import { MessageModule } from './message/message.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PermissionsModule } from './permissions/permissions.module';
 import { WebsocketModule } from './realtime/websocket/websocket.module';
 import { RevisionsModule } from './revisions/revisions.module';
@@ -96,6 +98,7 @@ const routes: Routes = [
       load: [
         appConfig,
         noteConfig,
+        notificationConfig,
         mediaConfig,
         cspConfig,
         databaseConfig,
@@ -125,6 +128,7 @@ const routes: Routes = [
     SessionModule,
     MediaRedirectModule,
     MessageModule,
+    NotificationsModule,
     ExploreModule,
   ],
   controllers: [],

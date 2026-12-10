@@ -11,6 +11,7 @@ import { GroupsModule } from '../../groups/groups.module';
 import { MediaModule } from '../../media/media.module';
 import { MonitoringModule } from '../../monitoring/monitoring.module';
 import { NoteModule } from '../../notes/note.module';
+import { NotificationsModule } from '../../notifications/notifications.module';
 import { PermissionsModule } from '../../permissions/permissions.module';
 import { RevisionsModule } from '../../revisions/revisions.module';
 import { UsersModule } from '../../users/users.module';
@@ -19,6 +20,7 @@ import { MeController } from './me/me.controller';
 import { MediaController } from './media/media.controller';
 import { MonitoringController } from './monitoring/monitoring.controller';
 import { NotesController } from './notes/notes.controller';
+import { NoteSubscriptionsController } from './notifications/note-subscriptions.controller';
 
 @Module({
   imports: [
@@ -31,11 +33,13 @@ import { NotesController } from './notes/notes.controller';
     MediaModule,
     PermissionsModule,
     NoteModule,
+    NotificationsModule,
   ],
   controllers: [
     AliasController,
     MeController,
     NotesController,
+    NoteSubscriptionsController,
     MediaController,
     MonitoringController,
   ],
